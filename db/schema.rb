@@ -87,13 +87,14 @@ ActiveRecord::Schema[7.0].define(version: 2026_01_18_131240) do
   create_table "payments", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.bigint "course_id", null: false
-    t.integer "amount"
-    t.string "currency"
-    t.string "stripe_payment_intent_id"
-    t.string "status"
+    t.integer "amount", null: false
+    t.string "currency", default: "usd"
+    t.string "stripe_payment_intent_id", null: false
+    t.string "status", default: "pending"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["course_id"], name: "index_payments_on_course_id"
+    t.index ["stripe_payment_intent_id"], name: "index_payments_on_stripe_payment_intent_id", unique: true
     t.index ["user_id"], name: "index_payments_on_user_id"
   end
 
