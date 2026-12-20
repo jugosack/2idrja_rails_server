@@ -14,7 +14,14 @@ class MessagesController < ApplicationController
   end
 
   # POST /conversations/:conversation_id/messages
-  def create
+  def create  
+    ####
+   Rails.logger.info "CURRENT USER: #{current_user&.id}"
+  Rails.logger.info "PARTICIPANT: #{@conversation.participant?(current_user)}"
+
+  return forbidden unless @conversation.participant?(current_user) 
+  ####
+    
     return forbidden unless @conversation.participant?(current_user)
 
     message = @conversation.messages.new(message_params)

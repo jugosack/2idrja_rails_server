@@ -1,5 +1,5 @@
 class Course < ApplicationRecord
-  belongs_to :user
+  belongs_to :user # the mentor / host of the course
   has_one_attached :image, dependent: :purge_later
 
   has_many :enrollments, dependent: :destroy
@@ -26,13 +26,30 @@ class Course < ApplicationRecord
   validate :user_must_be_admin
 
   before_validation :calculate_places_left
-  after_create :create_group_conversation
+  after_create :group_conversation!
 
+  # Used when the course itself is saved (e.g. admin changes max_students).
   def calculate_places_left
     return unless max_students.present? && enrolled_students.present?
 
-    self.places_left = max_students - enrolled_students
-    self.places_left = 0 if places_left.negative?
+    self.places_left = [max_students - enrolled_students, 0].max
+  end
+
+  # Recount seats from the real enrollments table.
+  # update_columns writes straight to the DB: no validations, no callbacks,
+  # so it can never fail because of an unrelated course field.
+  def refresh_seat_counts!
+    count = enrollments.count
+    seats = max_students.present? ? [max_students - count, 0].max : nil
+    update_columns(enrolled_students: count, places_left: seats, updated_at: Time.current)
+  end
+
+  # The course's one group chat. Creates it if missing (older courses)
+  # and makes sure the mentor is always a member.
+  def group_conversation!
+    conversation = conversations.find_or_create_by!(conversation_type: 'group')
+    conversation.conversation_participants.find_or_create_by!(user: user)
+    conversation
   end
 
   private
@@ -41,15 +58,5 @@ class Course < ApplicationRecord
     return if user&.admin?
 
     errors.add(:user, 'must be an admin to create or manage courses')
-  end
-
-  def create_group_conversation
-    conversation = conversations.create!(
-      conversation_type: :group
-    )
-
-    conversation.conversation_participants.create!(
-      user: user
-    )
   end
 end

@@ -34,9 +34,24 @@ Rails.application.routes.draw do
     end
   end
 
-  resources :conversations, only: [:show] do
+  # GET    /conversations            -> all my chats (groups + private)
+  # GET    /conversations/:id        -> one chat
+  # POST   /conversations/direct     -> private chat with anyone  { user_id }
+  # DELETE /conversations/:id/leave  -> leave a group chat
+  resources :conversations, only: %i[index show] do
+    collection do
+      post :direct
+    end
+
+    member do
+      delete :leave
+    end
+
     resources :messages, only: %i[index create destroy update]
   end
+
+  # People you can message: GET /contacts?q=name
+  get '/contacts', to: 'contacts#index'
 
   resources :instructors, only: %i[index show create update destroy]
 
