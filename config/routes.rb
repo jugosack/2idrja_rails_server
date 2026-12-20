@@ -24,9 +24,35 @@ Rails.application.routes.draw do
 
   resources :courses do
     member do
-      patch :upload_image  # matches controller action name and HTTP verb
+      patch :upload_image # matches controller action name and HTTP verb
+    end
+
+    resources :conversations, only: [:index] do
+      collection do
+        post :private
+      end
     end
   end
+
+  # GET    /conversations            -> all my chats (groups + private)
+  # GET    /conversations/:id        -> one chat
+  # POST   /conversations/direct     -> private chat with anyone  { user_id }
+  # DELETE /conversations/:id/leave  -> leave a group chat
+  resources :conversations, only: %i[index show] do
+    collection do
+      post :direct
+    end
+
+    member do
+      delete :leave
+    end
+
+    resources :messages, only: %i[index create destroy update]
+  end
+
+  # People you can message: GET /contacts?q=name
+  get '/contacts', to: 'contacts#index'
+
   resources :instructors, only: %i[index show create update destroy]
 
   resources :enrollments, only: [:create]
